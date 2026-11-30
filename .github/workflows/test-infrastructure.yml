@@ -139,7 +139,7 @@ jobs:
             Add-Content -LiteralPath $Env:GITHUB_ENV
 
       - name: Install azd
-        uses: Azure/setup-azd@v2.4.0
+        uses: Azure/setup-azd@v2.4.1
 
       - name: Record azd version
         shell: pwsh
