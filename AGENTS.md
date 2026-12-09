@@ -117,7 +117,7 @@ These security rules are non-negotiable. Every change must adhere to them:
 1. **Zero-Trust networking**: When `deployNetworking` is enabled, all resources use Private Endpoints and deny public access
 1. **Secrets in Key Vault only**: All sensitive values (credentials, keys) must be stored in Azure Key Vault. Never hardcode secrets in Bicep, scripts, workflows, or documentation
 1. **`@secure()` decorator**: All Bicep parameters that accept sensitive values must use the `@secure()` decorator
-1. **Managed Identity and RBAC**: Web Apps use system-assigned managed identity with `Key Vault Secrets User` role. Enable `enableRbacAuthorization: true` on Key Vault
+1. **Managed Identity and RBAC**: Web Apps and Container Apps use pre-authorized user-assigned managed identities with the `Key Vault Secrets User` role for secret references. Enable `enableRbacAuthorization: true` on Key Vault.
 1. **Workload Identity Federation (OIDC)**: GitHub Actions authenticate to Azure via federated credentials — never store Azure credentials as GitHub secrets
 1. **TLS 1.2 minimum**: All resources must enforce `minTlsVersion: '1.2'`
 1. **Sensitive data cleanup**: PowerShell scripts must clean up sensitive variables in `finally` blocks

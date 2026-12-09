@@ -145,6 +145,7 @@ var virtualNetworkName string = '${abbrs.networkVirtualNetworks}${environmentNam
 var storageAccountName string = take(toLower(replace(environmentName, '-', '')),24)
 var appServicePlanName string = take('${abbrs.webSitesAppService}${environmentName}',60)
 var webAppFoundryVttName string = environmentName
+var webAppIdentityName string = take('${abbrs.managedIdentityUserAssignedIdentities}${environmentName}', 128)
 var webAppDdbProxyName string = '${environmentName}ddbproxy'
 var containerInstanceFoundryVttName string = '${abbrs.containerInstanceContainerGroups}${environmentName}'
 var containerAppEnvironmentName string = '${abbrs.appManagedEnvironments}${environmentName}'
@@ -425,6 +426,16 @@ resource storageAccountReference 'Microsoft.Storage/storageAccounts@2021-04-01' 
   ]
 }
 
+module webAppIdentity 'br/public:avm/res/managed-identity/user-assigned-identity:0.6.0' = if (computeService == 'Web App') {
+  name: 'web-app-identity-deployment'
+  scope: rg
+  params: {
+    name: webAppIdentityName
+    location: location
+    tags: tags
+  }
+}
+
 // ------------- KEY VAULT -------------
 module keyVault 'br/public:avm/res/key-vault/vault:0.14.2' = {
   name: 'key-vault-deployment'
@@ -490,7 +501,7 @@ module keyVault 'br/public:avm/res/key-vault/vault:0.14.2' = {
       (computeService == 'Web App' ? [
         {
           roleDefinitionIdOrName: 'Key Vault Secrets User'
-          principalId: webAppFoundryVtt.?outputs.?systemAssignedMIPrincipalId ?? ''
+          principalId: webAppIdentity.?outputs.?principalId ?? ''
           principalType: 'ServicePrincipal'
         }
       ] : []),
@@ -524,6 +535,9 @@ module appServicePlan 'br/public:avm/res/web/serverfarm:0.7.0' = if (computeServ
 module webAppFoundryVtt 'br/public:avm/res/web/site:0.24.0' = if (computeService == 'Web App') {
   name: 'web-app-foundry-vtt-deployment'
   scope: rg
+  dependsOn: [
+    keyVault
+  ]
   params: {
     kind: 'app,linux,container'
     name: webAppFoundryVttName
@@ -543,8 +557,11 @@ module webAppFoundryVtt 'br/public:avm/res/web/site:0.24.0' = if (computeService
       }
     ]
     managedIdentities: {
-      systemAssigned: true
+      userAssignedResourceIds: [
+        webAppIdentity.?outputs.?resourceId ?? ''
+      ]
     }
+    keyVaultAccessIdentityResourceId: webAppIdentity.?outputs.?resourceId ?? ''
     serverFarmResourceId: appServicePlan.?outputs.?resourceId ?? ''
     outboundVnetRouting: {
       allTraffic: effectiveDeployNetworking
