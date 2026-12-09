@@ -1,7 +1,7 @@
 # Specification: Foundry VTT on Azure – Solution Accelerator
 
 **Version:** 1.0  
-**Last Updated:** 2025-05-26  
+**Last Updated:** 2026-12-10
 **Owner:** @PlagueHO
 
 ## 1. Purpose & Scope
@@ -30,7 +30,7 @@ Audience: Azure engineers, DevOps practitioners, and CI/CD pipelines (LLMs or hu
 - **R-3**: All resources share a common *environment name* to guarantee global uniqueness.  
 - **R-4**: When `computeService == 'Web App'` or `computeService == 'Container App'` and `deployNetworking == true`, resources MUST be isolated in a VNet with PEs for Storage and KV.
 - **R-5**: All secrets (storage key, Foundry credentials) MUST reside in KV; Web App and Container App MSI granted **Key Vault Secrets User**.
-- **R-5a**: Initial Container App creation MUST use a pre-created user-assigned managed identity for Key Vault secret references. The Key Vault, its secrets, private connectivity when enabled, and the identity's **Key Vault Secrets User** assignment MUST deploy before the Container App. Web App identity behavior remains unchanged.
+- **R-5a**: Initial Web App and Container App creation MUST use a pre-created user-assigned managed identity for Key Vault secret references. For each compute mode, the Key Vault, its secrets, private connectivity when enabled, and the identity's **Key Vault Secrets User** assignment MUST deploy before the app.
 - **R-6**: Storage account name ≤ 24 lower-case alphanumerics and may be locked (`CanNotDelete`) when `storageResourceLockEnabled == true`.
 - **R-7**: Container App deployments MUST use a Consumption workload profile and support scale-to-zero (`minReplicas: 0`).
 - **R-8**: The Foundry Web App MUST set the AVM parameter `outboundVnetRouting.allTraffic` to `effectiveDeployNetworking`. It MUST NOT use the nested `siteConfig.vnetRouteAllEnabled` setting. With networking disabled, routing MUST be false and VNet integration MUST be absent.
@@ -130,7 +130,7 @@ azd env set AZURE_DEPLOY_NETWORKING "false"
 
 1. `azd up` completes with zero errors in all three compute modes.
 1. URL in output responds with HTTP 200.
-1. KV contains four secrets; Web App and Container App MSI can read them.
+1. KV contains four secrets; the selected Web App and Container App user-assigned managed identities can read them.
 1. If `deployNetworking == true`, public network access on Storage and KV is **Disabled**.
 1. GitHub Actions workflow passes using Workload Identity Federation.
 1. Container App scales to zero replicas when idle (`containerAppMinReplicas == 0`).

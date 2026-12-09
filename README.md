@@ -168,6 +168,8 @@ For the Foundry Web App, `AZURE_DEPLOY_NETWORKING=true` sets the AVM module para
 
 With networking disabled, `allTraffic` is `false` and the app has no VNet integration. Key Vault public access is explicitly disabled with networking enabled and enabled with networking disabled. This preserves the intended public-endpoint behaviour without relying on a module or service default. Key Vault still requires authentication and the assigned secrets role in both modes. Do not enable public storage access to work around a failed private mount.
 
+The Web App uses a user-assigned managed identity for Key Vault references. The identity and its `Key Vault Secrets User` role are deployed before the Web App, so secret-dependent app settings and the Azure Files mount do not start before authorization exists. This uses the same AVM identity pattern as the Container App deployment. Azure RBAC propagation and application startup are still checked by the test workflow.
+
 ### Verify an isolated Web App test
 
 Obtain approval for the test subscription, region, resource limits, cost limit, and Foundry licence use before deployment. Do not use production resources. The test workflow runs Web App cases with networking enabled and disabled in series, then deletes each test deployment.

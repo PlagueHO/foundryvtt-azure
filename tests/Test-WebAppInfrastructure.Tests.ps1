@@ -99,6 +99,8 @@ Describe 'Compiled Foundry Web App routing' {
     BeforeAll {
         $template = Get-Content (Join-Path $repoRoot 'infra\main.json') -Raw | ConvertFrom-Json
         $deployment = $template.resources.webAppFoundryVtt
+        $identity = $template.resources.webAppIdentity
+        $vault = $template.resources.keyVault
     }
 
     It 'passes the effective networking flag to the site-level routing property' {
@@ -123,6 +125,49 @@ Describe 'Compiled Foundry Web App routing' {
         $template.resources.storageAccount.properties.parameters.tags.value | Should -Be "[variables('tags')]"
         $template.resources.keyVault.properties.parameters.tags.value | Should -Be "[variables('tags')]"
         $deployment.properties.parameters.tags.value | Should -Be "[variables('tags')]"
+    }
+
+    It 'authorizes the Web App identity before creating the site' {
+        $identity.condition | Should -Be "[equals(parameters('computeService'), 'Web App')]"
+        $vault.dependsOn | Should -Contain 'webAppIdentity'
+        $vault.dependsOn | Should -Not -Contain 'webAppFoundryVtt'
+        $deployment.dependsOn | Should -Contain 'keyVault'
+        $vault.properties.parameters.roleAssignments.value |
+            Should -Match "Key Vault Secrets User.*webAppIdentity.*'outputs'.*'principalId'"
+        $vault.properties.parameters.roleAssignments.value |
+            Should -Not -Match 'systemAssignedMIPrincipalId'
+    }
+
+    It 'uses the authorized user-assigned identity for every Key Vault reference' {
+        $managedIdentities = $deployment.properties.parameters.managedIdentities.value
+        ($managedIdentities.PSObject.Properties.Name -contains 'systemAssigned') | Should -BeFalse
+        $managedIdentities.userAssignedResourceIds[0] |
+            Should -Match "webAppIdentity.*'outputs'.*'resourceId'"
+        $deployment.properties.parameters.keyVaultAccessIdentityResourceId.value |
+            Should -Match "webAppIdentity.*'outputs'.*'resourceId'"
+
+        $appSettings = $deployment.properties.parameters.siteConfig.value.appSettings
+        $referenceSettings = @($appSettings | Where-Object {
+                $_.value -like '*@Microsoft.KeyVault*'
+            })
+        $referenceSettings.Count | Should -Be 4
+    }
+
+    It 'keeps the account-key reference and expected Azure Files mount' {
+        $appSettings = $deployment.properties.parameters.siteConfig.value.appSettings
+        $storageReference = $appSettings | Where-Object Name -eq 'STORAGE_ACCOUNT_KEY'
+        $storageReference.value |
+            Should -Match 'Microsoft\.KeyVault.*keyVaultName.*storageAccountKeySecretName'
+
+        $storageConfig = $deployment.properties.parameters.configs.value |
+            Where-Object Name -eq 'azurestorageaccounts'
+        $mount = $storageConfig.properties.foundrydata
+        $mount.accessKey | Should -Be '@AppSettingRef(STORAGE_ACCOUNT_KEY)'
+        $mount.accountName | Should -Be "[variables('storageAccountName')]"
+        $mount.shareName | Should -Be 'foundryvttdata'
+        $mount.mountPath | Should -Be '/data'
+        $mount.type | Should -Be 'AzureFiles'
+        $mount.protocol | Should -Be 'Smb'
     }
 }
 
