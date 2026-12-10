@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Set the Foundry Web App HTTPS proxy settings to prevent rejected HTTPS WebSocket connections and restore the license agreement form. Fixes #73.
 - Fixed Web App Key Vault secret deployment order with an AVM user-assigned managed identity. The vault, secrets, and access assignment now deploy before the app applies secret references and its Azure Files mount. Relates to #59; live Azure acceptance remains unverified.
 - Fixed Container App Key Vault secret deployment order with an AVM user-assigned managed identity. The vault, secrets, and access assignment now deploy before the app.
 - Container App CI provisioning now has a separate 40-minute limit. All compute tests use run-specific targets, capture safe deployment diagnostics, stop matching active deployments, and verify cleanup independently of azd outputs. Guarded fallback deletion cannot report success until ARM returns HTTP 404. Relates to #67; live Azure acceptance remains unverified.
