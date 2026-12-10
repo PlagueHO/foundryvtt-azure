@@ -598,6 +598,14 @@ module webAppFoundryVtt 'br/public:avm/res/web/site:0.24.0' = if (computeService
           value: 'true'
         }
         {
+          name: 'FOUNDRY_PROXY_SSL'
+          value: 'true'
+        }
+        {
+          name: 'FOUNDRY_PROXY_PORT'
+          value: '443'
+        }
+        {
           name: 'WEBSITES_CONTAINER_START_TIME_LIMIT'
           value: '1800'
         }
